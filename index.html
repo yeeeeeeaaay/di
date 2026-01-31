@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Капибарский квест</title>
+<style>
+body {
+  margin: 0;
+  font-family: Comic Sans MS, Arial, sans-serif;
+  background: #ffecb3;
+  overflow: hidden;
+  text-align: center;
+}
+.hidden { display: none; }
+.container {
+  background: rgba(255,255,255,0.85);
+  margin: 40px auto;
+  padding: 25px;
+  border-radius: 20px;
+  width: 90%;
+  max-width: 420px;
+}
+button {
+  font-size: 18px;
+  padding: 12px 25px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  margin: 10px;
+}
+#yes {
+  background: #4CAF50;
+  color: white;
+  position: absolute;
+}
+#no {
+  background: #ff4444;
+  color: white;
+}
+input {
+  font-size: 18px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 2px solid #333;
+}
+.capy {
+  position: absolute;
+  width: 100px;
+  user-select: none;
+  pointer-events: none;
+  animation: float 6s infinite ease-in-out;
+}
+@keyframes float {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-20px); }
+  100% { transform: translateY(0); }
+}
+#confettiCanvas {
+  position: fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:9999;
+}
+</style>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+
+<div class="container" id="codeScreen">
+  <h2>🦫 КАПИБАРСКИЙ ДОСТУП 🦫</h2>
+  <p>Введи секретное слово:</p>
+  <input id="code" placeholder="секретное слово">
+  <br><br>
+  <button onclick="checkCode()">Проверить</button>
+</div>
+
+<div class="container hidden" id="game">
+  <h2>Мы пойдём в парк аттракционов,<br>когда ты приедешь? 🎢</h2>
+  <button id="no" onclick="sendAnswer('Нет 😢')">Нет</button>
+</div>
+
+<div class="container hidden" id="dialog">
+  <h2 id="text"></h2>
+</div>
+
+<script>
+let step = 0;
+
+function checkCode() {
+  if (document.getElementById("code").value.toLowerCase() === "душнила") {
+    document.getElementById("codeScreen").classList.add("hidden");
+    document.getElementById("game").classList.remove("hidden");
+    moveYes();
+    createCapybaras();
+  } else {
+    alert("Неправильно 😈");
+  }
+}
+
+function moveYes() {
+  const yes = document.createElement("button");
+  yes.id = "yes";
+  yes.innerText = "ДА";
+  document.body.appendChild(yes);
+
+  let moveCount = 0;
+  yes.style.top = "50%";
+  yes.style.left = "50%";
+
+  yes.addEventListener("mouseover", () => {
+    if (moveCount < 2) {
+      yes.style.left = Math.random() * 70 + "%";
+      yes.style.top = Math.random() * 70 + "%";
+      moveCount++;
+    }
+  });
+
+  yes.onclick = () => {
+    sendAnswer("ДА");
+    document.getElementById("game").classList.add("hidden");
+    document.getElementById("dialog").classList.remove("hidden");
+    startChain(yes);
+  };
+}
+
+function startChain(button) {
+  const messages = [
+    "Точно? 🤨",
+    "Прям точно-точно?? 😳",
+    "УВЕРЕН??? 😈",
+    "УРААА 🎉 ХЕХЕ 🦫"
+  ];
+  let i = 0;
+  button.disabled = true;
+  button.style.cursor = "default";
+
+  const interval = setInterval(() => {
+    button.innerText = messages[i];
+    if (i === messages.length - 1) runConfetti();
+    i++;
+    if (i >= messages.length) clearInterval(interval);
+  }, 1200);
+}
+
+function sendAnswer(ans) {
+  console.log("Ответ:", ans);
+}
+
+// Base64 капибара (маленькая, чтобы их можно было много)
+const capyBase64 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWCAYAAABX..."; // укоротил для примера
+
+function createCapybaras() {
+  const count = 20;
+  for (let i = 0; i < count; i++) {
+    const capy = document.createElement("img");
+    capy.src = capyBase64;
+    capy.className = "capy";
+    capy.style.top = Math.random() * 80 + "%";
+    capy.style.left = Math.random() * 90 + "%";
+    document.body.appendChild(capy);
+  }
+}
+
+// ======== Конфетти ========
+const confettiCanvas = document.getElementById("confettiCanvas");
+const ctx = confettiCanvas.getContext("2d");
+confettiCanvas.width = window.innerWidth;
+confettiCanvas.height = window.innerHeight;
+const confettiPieces = [];
+
+function randomInRange(min,max){return Math.random()*(max-min)+min;}
+class Confetti {
+  constructor() {
+    this.x = randomInRange(0, confettiCanvas.width);
+    this.y = randomInRange(-confettiCanvas.height, 0);
+    this.size = randomInRange(5,12);
+    this.speed = randomInRange(2,6);
+    this.angle = randomInRange(0,360);
+    this.color = `hsl(${Math.floor(Math.random()*360)},100%,60%)`;
+  }
+  update() {
+    this.y += this.speed;
+    this.x += Math.sin(this.angle*Math.PI/180)*2;
+    if (this.y>confettiCanvas.height)this.y=-this.size;
+    this.draw();
+  }
+  draw() {
+    ctx.fillStyle=this.color;
+    ctx.fillRect(this.x,this.y,this.size,this.size);
+  }
+}
+
+function runConfetti() {
+  for(let i=0;i<200;i++) confettiPieces.push(new Confetti());
+  animateConfetti();
+}
+
+function animateConfetti() {
+  ctx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);
+  confettiPieces.forEach(p=>p.update());
+  requestAnimationFrame(animateConfetti);
+}
+</script>
+</body>
+</html>
